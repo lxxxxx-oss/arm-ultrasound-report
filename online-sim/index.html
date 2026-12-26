@@ -54,6 +54,7 @@ button,input{font:inherit;color:inherit}
 .toast{position:absolute;top:58px;left:50%;transform:translateX(-50%) translateY(-10px);z-index:12;background:#063832ee;border:1.5px solid #65e3c7;color:#eafffa;padding:8px 18px;border-radius:999px;font-size:14px;font-weight:700;box-shadow:0 8px 28px #0007;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .toast.all{background:#3a2a08ee;border-color:#f6c453;color:#fff6db}
+.toast.bump{background:#3b210aee;border-color:#f0a854;color:#ffebd0}
 .hitRow{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #1f4457;font-size:12px;color:#9fc0cc}
 .hitTop{display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
 .hitPills{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
@@ -126,7 +127,7 @@ body.embed #panel>.hint{display:none}
     </div>
 
     <div class="card" id="autoCard">
-      <h3>目标球与命中反馈 <small style="font-weight:400;color:#8bb0bc">（弹簧碰撞球）</small></h3>
+      <h3>目标球与命中反馈 <small style="font-weight:400;color:#8bb0bc">（仅探头触碰有效）</small></h3>
       <div class="targets" id="targetBtns">
         <button data-t="0" class="on">T1 青绿</button>
         <button data-t="1">T2 琥珀</button>
@@ -185,10 +186,11 @@ const $ = id => document.getElementById(id);
 const HIT_RADIUS_M = 0.038;
 let syncInZoneFn = null;
 let toastTimer = null;
-function showToast(msg, isAll = false) {
+function showToast(msg, variant = '') {
   const el = $('toast');
   el.textContent = msg;
-  el.classList.toggle('all', isAll);
+  el.classList.toggle('all', variant === true || variant === 'all');
+  el.classList.toggle('bump', variant === 'bump');
   el.classList.add('show');
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
@@ -247,7 +249,7 @@ function setModeUI(mode) {
     state.userMoved = false;
     // Snapshot spheres the arm is ALREADY sitting inside so switching never falsely triggers a hit!
     if (syncInZoneFn) syncInZoneFn();
-    $('targetInfo').textContent = '自由操纵：移动滑块或按 WASD/QE，撞击弹簧球会实时弹开并回弹，同时触发命中反馈。';
+    $('targetInfo').textContent = '自由操纵：用探头触碰弹簧球计入捕获；肘部或前臂误碰只会弹开球，不计入成功。';
   } else {
     $('targetInfo').textContent = '自动按 T1 → T2 → T3 循环运行实时雅可比逆运动学（IK）闭环控制。';
   }
@@ -268,6 +270,7 @@ const state = {
   caught: [false, false, false],
   inZone: [false, false, false],
   pulse: [0, 0, 0],
+  bumpCooldown: [0, 0, 0],
 };
 
 async function init() {
@@ -282,7 +285,7 @@ async function init() {
     mujoco.mj_resetDataKeyframe(model, data, 0);
     mujoco.mj_forward(model, data);
 
-    // Find ee_site, probe_tip, and spring-ball site indices via names array
+    // Find ee_site, probe_tip, spring-ball sites, and exact MuJoCo collision geom IDs
     let eeSiteId = 0;
     let tipSiteId = 1;
     const ballSiteIds = [2, 3, 4];
@@ -298,6 +301,38 @@ async function init() {
         else if (name === 'site_t1') ballSiteIds[0] = i;
         else if (name === 'site_t2') ballSiteIds[1] = i;
         else if (name === 'site_t3') ballSiteIds[2] = i;
+      }
+    }
+    const ballGeomToIdx = new Map();
+    const probeGeomIds = new Set();
+    const armGeomIds = new Set();
+    const PROBE_NAMES = new Set(['g_flange', 'g_probe_base', 'g_probe_neck', 'g_probe_head']);
+    const BALL_NAMES = ['target_t1', 'target_t2', 'target_t3'];
+    if (model.names && model.name_geomadr) {
+      for (let i = 0; i < model.ngeom; i++) {
+        const start = model.name_geomadr[i];
+        let end = start;
+        while (end < model.names.length && model.names[end] !== 0) end++;
+        const name = dec.decode(model.names.subarray(start, end));
+        const bi = BALL_NAMES.indexOf(name);
+        if (bi >= 0) ballGeomToIdx.set(i, bi);
+        else if (PROBE_NAMES.has(name)) probeGeomIds.add(i);
+        else if (name.startsWith('g_link')) armGeomIds.add(i);
+      }
+    }
+    function scanBallContacts(probeHits, armHits) {
+      if (!data.ncon || !data.contact || typeof data.contact.get !== 'function') return;
+      for (let k = 0; k < data.ncon; k++) {
+        const c = data.contact.get(k);
+        let bi = ballGeomToIdx.get(c.geom1);
+        let other = c.geom2;
+        if (bi === undefined) {
+          bi = ballGeomToIdx.get(c.geom2);
+          other = c.geom1;
+        }
+        if (bi === undefined) continue;
+        if (probeGeomIds.has(other)) probeHits[bi] = true;
+        else if (armGeomIds.has(other)) armHits[bi] = true;
       }
     }
 
@@ -465,9 +500,9 @@ async function init() {
       renderHitUI();
       playChime(isAll);
       if (isAll) {
-        showToast('★ 全部捕获 3 / 3！实时物理闭环验证完成（' + t.name + ' 误差 ' + errMm.toFixed(1) + ' mm）', true);
+        showToast('★ 全部捕获 3 / 3！探头已完成全部目标触碰', true);
       } else {
-        showToast('✓ 实时命中 ' + t.name + ' · 误差 ' + errMm.toFixed(1) + ' mm（已捕获 ' + count + ' / 3）', false);
+        showToast('✓ 探头命中 ' + t.name + '（已捕获 ' + count + ' / 3）', false);
       }
     }
 
@@ -492,9 +527,11 @@ async function init() {
       return de <= dt ? { dist: de, pt: pe, part: 'ee', disp } : { dist: dt, pt: pt, part: 'tip', disp };
     }
     syncInZoneFn = () => {
+      const ph = [false, false, false], ah = [false, false, false];
+      scanBallContacts(ph, ah);
       for (let i = 0; i < TARGETS.length; i++) {
-        const info = touchInfo(i);
-        state.inZone[i] = info.disp >= 0.006 || info.dist <= HIT_RADIUS_M;
+        state.inZone[i] = ph[i];
+        state.bumpCooldown[i] = 0.6;
       }
     };
     function getNearestTarget() {
@@ -722,6 +759,7 @@ async function init() {
       state.caught = [false, false, false];
       state.inZone = [false, false, false];
       state.pulse = [0, 0, 0];
+      state.bumpCooldown = [0, 0, 0];
       renderHitUI();
     };
     const resetSim = () => {
@@ -833,6 +871,8 @@ async function init() {
         const stepDt = model.opt.timestep; // 0.002 s
         const maxSteps = 20;
         let steps = 0;
+        const probeHits = [false, false, false];
+        const armHits = [false, false, false];
         while (acc >= stepDt && steps < maxSteps) {
           if (state.mode === 'auto' && steps % 4 === 0) {
             stepIKToward(TARGETS[state.targetIdx].pos);
@@ -840,6 +880,7 @@ async function init() {
             stepIKToward(state.manualGoalPos);
           }
           mujoco.mj_step(model, data);
+          if (state.mode === 'manual') scanBallContacts(probeHits, armHits);
           acc -= stepDt;
           steps++;
         }
@@ -858,17 +899,24 @@ async function init() {
             state.holdTimer = 0;
           }
         } else {
-          // Manual mode: trigger on physical spring-ball bump (disp >= 6 mm) OR close probe/flange contact!
-          // Only fires AFTER user actually moves in manual mode, never falsely on switching from auto.
+          // Manual mode: exact MuJoCo contact filtering!
+          // ONLY probe/flange contacts count as capture; arm/elbow bumps show an amber warning and do NOT score.
           for (let i = 0; i < TARGETS.length; i++) {
+            state.bumpCooldown[i] = Math.max(0, state.bumpCooldown[i] - dtWall);
             const info = touchInfo(i);
-            const bumped = info.disp >= 0.006 || info.dist <= HIT_RADIUS_M;
-            const cleared = info.disp < 0.003 && info.dist > HIT_RADIUS_M * 1.4;
-            if (bumped && !state.inZone[i]) {
-              state.inZone[i] = true;
-              if (state.userMoved) triggerHitEffect(i, info.dist * 1000);
-            } else if (cleared) {
-              state.inZone[i] = false;
+            if (probeHits[i]) {
+              if (!state.inZone[i]) {
+                state.inZone[i] = true;
+                if (state.userMoved) triggerHitEffect(i, info.dist * 1000);
+              }
+            } else {
+              if (armHits[i] && state.userMoved && state.bumpCooldown[i] <= 0 && !state.caught[i]) {
+                state.bumpCooldown[i] = 1.6;
+                showToast('⚠ 臂身误碰 ' + TARGETS[i].name + '，不计入捕获（请用探头触碰）', 'bump');
+              }
+              if (info.dist > HIT_RADIUS_M * 1.4 && info.disp < 0.004) {
+                state.inZone[i] = false;
+              }
             }
           }
         }
