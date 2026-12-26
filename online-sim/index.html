@@ -456,7 +456,7 @@ async function init() {
     mjRoot.add(ripple);
 
     const guideGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-    const guideMat = new THREE.LineBasicMaterial({ color: 0x65e3c7, transparent: true, opacity: 0.55 });
+    const guideMat = new THREE.LineBasicMaterial({ color: 0x65e3c7, transparent: true, opacity: 0.25 });
     const guideLine = new THREE.Line(guideGeo, guideMat);
     mjRoot.add(guideLine);
 
@@ -608,7 +608,7 @@ async function init() {
       gAttr.setXYZ(1, t.pos[0], t.pos[1], t.pos[2]);
       gAttr.needsUpdate = true;
       guideMat.color.setHex(t.color);
-      guideMat.opacity = state.mode === 'manual' ? 0.65 : 0.28;
+      guideMat.opacity = state.mode === 'manual' ? 0.30 : 0.12;
     }
 
     // Lightweight damped least-squares position IK using finite differences on ctrl target
