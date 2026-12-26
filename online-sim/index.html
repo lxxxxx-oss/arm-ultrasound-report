@@ -126,7 +126,7 @@ body.embed #panel>.hint{display:none}
     </div>
 
     <div class="card" id="autoCard">
-      <h3>目标球与命中反馈 <small style="font-weight:400;color:#8bb0bc">（探头触碰 ≤38 mm）</small></h3>
+      <h3>目标球与命中反馈 <small style="font-weight:400;color:#8bb0bc">（弹簧碰撞球）</small></h3>
       <div class="targets" id="targetBtns">
         <button data-t="0" class="on">T1 青绿</button>
         <button data-t="1">T2 琥珀</button>
@@ -247,7 +247,7 @@ function setModeUI(mode) {
     state.userMoved = false;
     // Snapshot spheres the arm is ALREADY sitting inside so switching never falsely triggers a hit!
     if (syncInZoneFn) syncInZoneFn();
-    $('targetInfo').textContent = '自由操纵：移动滑块或按 WASD/QE，用探头尖端或法兰碰触目标球（≤38 mm）即触发反馈。';
+    $('targetInfo').textContent = '自由操纵：移动滑块或按 WASD/QE，撞击弹簧球会实时弹开并回弹，同时触发命中反馈。';
   } else {
     $('targetInfo').textContent = '自动按 T1 → T2 → T3 循环运行实时雅可比逆运动学（IK）闭环控制。';
   }
@@ -282,9 +282,10 @@ async function init() {
     mujoco.mj_resetDataKeyframe(model, data, 0);
     mujoco.mj_forward(model, data);
 
-    // Find ee_site and probe_tip indices via names array
-    let eeSiteId = 3;
-    let tipSiteId = 4;
+    // Find ee_site, probe_tip, and spring-ball site indices via names array
+    let eeSiteId = 0;
+    let tipSiteId = 1;
+    const ballSiteIds = [2, 3, 4];
     const dec = new TextDecoder();
     if (model.names && model.name_siteadr) {
       for (let i = 0; i < model.nsite; i++) {
@@ -293,7 +294,10 @@ async function init() {
         while (end < model.names.length && model.names[end] !== 0) end++;
         const name = dec.decode(model.names.subarray(start, end));
         if (name === 'ee_site') eeSiteId = i;
-        if (name === 'probe_tip') tipSiteId = i;
+        else if (name === 'probe_tip') tipSiteId = i;
+        else if (name === 'site_t1') ballSiteIds[0] = i;
+        else if (name === 'site_t2') ballSiteIds[1] = i;
+        else if (name === 'site_t3') ballSiteIds[2] = i;
       }
     }
 
@@ -421,12 +425,38 @@ async function init() {
     const guideLine = new THREE.Line(guideGeo, guideMat);
     mjRoot.add(guideLine);
 
+    // Live elastic tether lines connecting each tabletop socket to its spring-mounted ball
+    const tetherLines = TARGETS.map(t => {
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(t.pos[0], t.pos[1], 0.008),
+        new THREE.Vector3(t.pos[0], t.pos[1], t.pos[2]),
+      ]);
+      const mat = new THREE.LineBasicMaterial({ color: t.color, transparent: true, opacity: 0.52 });
+      const line = new THREE.Line(geo, mat);
+      mjRoot.add(line);
+      return { geo, mat };
+    });
+
+    const ballLivePos = ti => {
+      const id = ballSiteIds[ti];
+      return [
+        data.site_xpos[id * 3],
+        data.site_xpos[id * 3 + 1],
+        data.site_xpos[id * 3 + 2],
+      ];
+    };
+    const ballDisp = ti => {
+      const bp = ballLivePos(ti), tp = TARGETS[ti].pos;
+      return Math.hypot(bp[0] - tp[0], bp[1] - tp[1], bp[2] - tp[2]);
+    };
+
     function triggerHitEffect(ti, errMm) {
       const wasCaught = state.caught[ti];
       state.caught[ti] = true;
       state.pulse[ti] = 1.0;
       const t = TARGETS[ti];
-      ripple.position.set(t.pos[0], t.pos[1], t.pos[2]);
+      const bp = ballLivePos(ti);
+      ripple.position.set(bp[0], bp[1], bp[2]);
       ripple.material.color.setHex(t.color);
       ripple.visible = true;
       rippleTime = 0;
@@ -452,17 +482,19 @@ async function init() {
       data.site_xpos[tipSiteId * 3 + 1],
       data.site_xpos[tipSiteId * 3 + 2],
     ];
-    // Distance from target sphere to closest point on end-effector (flange ee_site OR visible probe_tip)
+    // Distance from live spring ball center to closest point on end-effector (flange ee_site OR visible probe_tip)
     function touchInfo(ti) {
-      const tp = TARGETS[ti].pos;
+      const bp = ballLivePos(ti);
       const pe = eePos(), pt = tipPos();
-      const de = Math.hypot(pe[0] - tp[0], pe[1] - tp[1], pe[2] - tp[2]);
-      const dt = Math.hypot(pt[0] - tp[0], pt[1] - tp[1], pt[2] - tp[2]);
-      return de <= dt ? { dist: de, pt: pe, part: 'ee' } : { dist: dt, pt: pt, part: 'tip' };
+      const de = Math.hypot(pe[0] - bp[0], pe[1] - bp[1], pe[2] - bp[2]);
+      const dt = Math.hypot(pt[0] - bp[0], pt[1] - bp[1], pt[2] - bp[2]);
+      const disp = ballDisp(ti);
+      return de <= dt ? { dist: de, pt: pe, part: 'ee', disp } : { dist: dt, pt: pt, part: 'tip', disp };
     }
     syncInZoneFn = () => {
       for (let i = 0; i < TARGETS.length; i++) {
-        state.inZone[i] = touchInfo(i).dist <= HIT_RADIUS_M;
+        const info = touchInfo(i);
+        state.inZone[i] = info.disp >= 0.006 || info.dist <= HIT_RADIUS_M;
       }
     };
     function getNearestTarget() {
@@ -488,15 +520,22 @@ async function init() {
         );
         mesh.matrix.copy(m4);
       }
-      // Pulse hit feedback on target spheres
+      // Update elastic tether lines + pulse hit feedback on spring-mounted balls
       for (let ti = 0; ti < 3; ti++) {
+        const bp = ballLivePos(ti);
+        const disp = ballDisp(ti);
+        const tAttr = tetherLines[ti].geo.attributes.position;
+        tAttr.setXYZ(1, bp[0], bp[1], bp[2]);
+        tAttr.needsUpdate = true;
+        tetherLines[ti].mat.opacity = Math.min(0.95, 0.45 + disp * 7.0);
+
         const tm = targetMeshes[ti];
         if (!tm) continue;
         if (state.pulse[ti] > 0) state.pulse[ti] = Math.max(0, state.pulse[ti] - dtWall * 2.2);
         const pAmt = state.pulse[ti];
-        if (pAmt > 0 || state.inZone[ti]) {
+        if (pAmt > 0 || state.inZone[ti] || disp > 0.008) {
           tm.mesh.material.emissive.setHex(TARGETS[ti].color);
-          tm.mesh.material.emissiveIntensity = 0.35 + pAmt * 0.9;
+          tm.mesh.material.emissiveIntensity = Math.min(1.2, 0.28 + pAmt * 0.85 + disp * 5.0);
         } else if (state.caught[ti] && state.mode === 'manual') {
           tm.mesh.material.emissive.setHex(TARGETS[ti].color);
           tm.mesh.material.emissiveIntensity = 0.25;
@@ -504,7 +543,7 @@ async function init() {
           tm.mesh.material.emissive.setHex(0x000000);
           tm.mesh.material.emissiveIntensity = 0;
         }
-        const s = 1 + pAmt * 0.38;
+        const s = 1 + pAmt * 0.28;
         const orig = tm.mesh.matrix.elements;
         orig[0] *= s; orig[5] *= s; orig[10] *= s;
       }
@@ -819,14 +858,16 @@ async function init() {
             state.holdTimer = 0;
           }
         } else {
-          // Manual mode: check BOTH flange (ee_site) and visible probe tip (probe_tip)!
+          // Manual mode: trigger on physical spring-ball bump (disp >= 6 mm) OR close probe/flange contact!
           // Only fires AFTER user actually moves in manual mode, never falsely on switching from auto.
           for (let i = 0; i < TARGETS.length; i++) {
-            const d = touchInfo(i).dist;
-            if (d <= HIT_RADIUS_M && !state.inZone[i]) {
+            const info = touchInfo(i);
+            const bumped = info.disp >= 0.006 || info.dist <= HIT_RADIUS_M;
+            const cleared = info.disp < 0.003 && info.dist > HIT_RADIUS_M * 1.4;
+            if (bumped && !state.inZone[i]) {
               state.inZone[i] = true;
-              if (state.userMoved) triggerHitEffect(i, d * 1000);
-            } else if (d > HIT_RADIUS_M * 1.35) {
+              if (state.userMoved) triggerHitEffect(i, info.dist * 1000);
+            } else if (cleared) {
               state.inZone[i] = false;
             }
           }
@@ -843,7 +884,7 @@ async function init() {
     }
 
     // Expose tiny test hook for automated verification
-    window.__SIM__ = { model, data, state, eePos, tipPos, touchInfo, resetSim, pushArm, setModeUI, target: i => { state.targetIdx = i; state.autoCycle = false; } };
+    window.__SIM__ = { model, data, state, eePos, tipPos, ballLivePos, ballDisp, touchInfo, resetSim, pushArm, setModeUI, target: i => { state.targetIdx = i; state.autoCycle = false; } };
     requestAnimationFrame(animate);
   } catch (e) {
     console.error(e);
