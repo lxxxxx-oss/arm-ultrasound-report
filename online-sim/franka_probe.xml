@@ -1,0 +1,131 @@
+<mujoco model="franka_ultrasound_probe">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81"/>
+
+  <default>
+    <joint damping="2.5" armature="0.08" frictionloss="0.05"/>
+    <geom contype="1" conaffinity="1" friction="0.8 0.02 0.01" solref="0.01 1"/>
+    <default class="arm_vis">
+      <geom material="pearl" contype="0" conaffinity="0"/>
+    </default>
+    <default class="arm_col">
+      <geom contype="1" conaffinity="1" rgba="0.93 0.95 0.96 1"/>
+    </default>
+    <default class="joint_cap">
+      <geom type="cylinder" material="charcoal" contype="0" conaffinity="0"/>
+    </default>
+  </default>
+
+  <asset>
+    <material name="pearl" rgba="0.93 0.95 0.96 1" specular="0.35" shininess="0.45"/>
+    <material name="charcoal" rgba="0.17 0.23 0.27 1" specular="0.4" shininess="0.5"/>
+    <material name="teal" rgba="0.0 0.56 0.50 1" specular="0.5" shininess="0.6"/>
+    <material name="table_mat" rgba="0.14 0.21 0.27 1" specular="0.15" shininess="0.2"/>
+    <material name="floor_mat" rgba="0.05 0.12 0.18 1" specular="0.05" shininess="0.1"/>
+    <material name="phantom_mat" rgba="0.86 0.66 0.67 0.72" specular="0.2" shininess="0.25"/>
+  </asset>
+
+  <worldbody>
+    <light pos="1.8 -1.6 2.8" dir="-0.5 0.45 -0.75" diffuse="0.95 0.97 1.0" specular="0.35 0.35 0.35" castshadow="true"/>
+    <light pos="-1.4 1.8 2.2" dir="0.45 -0.55 -0.7" diffuse="0.45 0.55 0.62" specular="0.1 0.1 0.1" castshadow="false"/>
+
+    <!-- Floor & laboratory table (top surface at z = 0) -->
+    <geom name="floor" type="plane" pos="0 0 -0.72" size="4 4 0.1" material="floor_mat" contype="1" conaffinity="1"/>
+    <geom name="table_top" type="box" pos="0.30 0 -0.025" size="0.62 0.50 0.025" material="table_mat"/>
+    <geom name="table_rim" type="box" pos="0.30 0 -0.052" size="0.625 0.505 0.004" rgba="0.0 0.49 0.44 0.55" contype="0" conaffinity="0"/>
+    <geom name="leg_fl" type="cylinder" pos="0.82 0.40 -0.385" size="0.028 0.335" material="charcoal"/>
+    <geom name="leg_fr" type="cylinder" pos="0.82 -0.40 -0.385" size="0.028 0.335" material="charcoal"/>
+    <geom name="leg_bl" type="cylinder" pos="-0.22 0.40 -0.385" size="0.028 0.335" material="charcoal"/>
+    <geom name="leg_br" type="cylinder" pos="-0.22 -0.40 -0.385" size="0.028 0.335" material="charcoal"/>
+
+    <!-- Three target markers matching output/franka-demo/result.json -->
+    <geom name="post_t1" type="cylinder" pos="0.455 0.235 0.195" size="0.004 0.195" rgba="0.39 0.89 0.78 0.45" contype="0" conaffinity="0"/>
+    <geom name="target_t1" type="sphere" pos="0.455 0.235 0.390" size="0.022" rgba="0.22 0.88 0.74 0.85" contype="0" conaffinity="0"/>
+    <site name="site_t1" pos="0.455 0.235 0.390" size="0.008" rgba="1 1 1 1"/>
+
+    <geom name="post_t2" type="cylinder" pos="0.555 -0.215 0.160" size="0.004 0.160" rgba="0.95 0.67 0.30 0.45" contype="0" conaffinity="0"/>
+    <geom name="target_t2" type="sphere" pos="0.555 -0.215 0.320" size="0.022" rgba="0.95 0.67 0.30 0.88" contype="0" conaffinity="0"/>
+    <site name="site_t2" pos="0.555 -0.215 0.320" size="0.008" rgba="1 1 1 1"/>
+
+    <geom name="post_t3" type="cylinder" pos="0.375 0.000 0.280" size="0.004 0.280" rgba="0.45 0.72 0.98 0.45" contype="0" conaffinity="0"/>
+    <geom name="target_t3" type="sphere" pos="0.375 0.000 0.560" size="0.022" rgba="0.45 0.72 0.98 0.88" contype="0" conaffinity="0"/>
+    <site name="site_t3" pos="0.375 0.000 0.560" size="0.008" rgba="1 1 1 1"/>
+
+    <!-- Stylized soft-tissue phantom block (visual context) -->
+    <geom name="phantom" type="box" pos="0.54 0 0.045" size="0.11 0.14 0.045" material="phantom_mat" contype="1" conaffinity="1"/>
+    <geom name="base_pad" type="cylinder" pos="0 0 0.012" size="0.115 0.012" material="charcoal" contype="0" conaffinity="0"/>
+
+    <!-- Franka Emika Panda 7-DoF arm (exact link kinematics matching panda.xml) -->
+    <body name="link0" pos="0 0 0" gravcomp="1">
+      <geom name="g_link0" type="cylinder" pos="0 0 0.075" size="0.078 0.075" material="pearl" contype="0" conaffinity="0"/>
+      <geom name="g_link0_collar" type="cylinder" pos="0 0 0.155" size="0.068 0.012" material="charcoal" contype="0" conaffinity="0"/>
+
+      <body name="link1" pos="0 0 0.333" gravcomp="1">
+        <joint name="joint1" type="hinge" axis="0 0 1" range="-2.8973 2.8973"/>
+        <geom name="g_link1_col" type="capsule" fromto="0 0 -0.175 0 0 0.0" size="0.062" material="pearl" mass="4.97"/>
+        <geom name="g_link1_cap" class="joint_cap" pos="0 0 -0.02" quat="0.7071 0.7071 0 0" size="0.060 0.056"/>
+
+        <body name="link2" quat="0.7071068 -0.7071068 0 0" gravcomp="1">
+          <joint name="joint2" type="hinge" axis="0 0 1" range="-1.7628 1.7628"/>
+          <geom name="g_link2_arm" type="capsule" fromto="0 0 0 0 -0.316 0" size="0.052" material="pearl" mass="0.65"/>
+          <geom name="g_link2_ring" class="joint_cap" pos="0 -0.15 0" quat="0.7071 0.7071 0 0" size="0.054 0.012"/>
+
+          <body name="link3" pos="0 -0.316 0" quat="0.7071068 0.7071068 0 0" gravcomp="1">
+            <joint name="joint3" type="hinge" axis="0 0 1" range="-2.8973 2.8973"/>
+            <geom name="g_link3_body" type="capsule" fromto="0 0 -0.10 0 0 0.0" size="0.048" material="pearl" mass="3.23"/>
+            <geom name="g_link3_off" type="capsule" fromto="0 0 0 0.0825 0 0" size="0.045" material="pearl" contype="0" conaffinity="0"/>
+            <geom name="g_link3_cap" class="joint_cap" pos="0.0825 0 0" quat="0.7071 0.7071 0 0" size="0.050 0.050"/>
+
+            <body name="link4" pos="0.0825 0 0" quat="0.7071068 0.7071068 0 0" gravcomp="1">
+              <joint name="joint4" type="hinge" axis="0 0 1" range="-3.0718 -0.0698"/>
+              <geom name="g_link4_off" type="capsule" fromto="0 0 0 -0.0825 0 0" size="0.044" material="pearl" mass="3.59"/>
+              <geom name="g_link4_arm" type="capsule" fromto="-0.0825 0 0 -0.0825 0.384 0" size="0.042" material="pearl" contype="0" conaffinity="0"/>
+              <geom name="g_link4_ring" class="joint_cap" pos="-0.0825 0.16 0" quat="0.7071 0.7071 0 0" size="0.045 0.012"/>
+
+              <body name="link5" pos="-0.0825 0.384 0" quat="0.7071068 -0.7071068 0 0" gravcomp="1">
+                <joint name="joint5" type="hinge" axis="0 0 1" range="-2.8973 2.8973"/>
+                <geom name="g_link5_body" type="capsule" fromto="0 0 -0.15 0 0 0" size="0.039" material="pearl" mass="1.23"/>
+                <geom name="g_link5_cap" class="joint_cap" pos="0 0 0" quat="0.7071 0.7071 0 0" size="0.044 0.046"/>
+
+                <body name="link6" quat="0.7071068 0.7071068 0 0" gravcomp="1">
+                  <joint name="joint6" type="hinge" axis="0 0 1" range="-0.0175 3.7525"/>
+                  <geom name="g_link6_off" type="capsule" fromto="0 0 0 0.088 0 0" size="0.036" material="pearl" mass="1.67"/>
+                  <geom name="g_link6_cap" class="joint_cap" pos="0.088 0 0" size="0.039 0.032"/>
+
+                  <body name="link7" pos="0.088 0 0" quat="0.7071068 0.7071068 0 0" gravcomp="1">
+                    <joint name="joint7" type="hinge" axis="0 0 1" range="-2.8973 2.8973"/>
+                    <geom name="g_link7_body" type="cylinder" pos="0 0 0.055" size="0.034 0.048" material="pearl" mass="0.74"/>
+                    <geom name="g_flange" type="cylinder" pos="0 0 0.105" size="0.038 0.010" material="charcoal"/>
+
+                    <!-- Stylized ultrasound probe tip (matches panda_hand offset z = 0.107) -->
+                    <body name="hand" pos="0 0 0.107" quat="0.9238795 0 0 -0.3826834" gravcomp="1">
+                      <geom name="g_probe_base" type="box" pos="0 0 0.025" size="0.028 0.048 0.024" material="pearl" mass="0.55"/>
+                      <geom name="g_probe_neck" type="cylinder" pos="0 0 0.068" size="0.018 0.026" material="teal"/>
+                      <geom name="g_probe_head" type="box" pos="0 0 0.098" size="0.014 0.036 0.012" material="charcoal"/>
+                      <site name="ee_site" pos="0 0 0" size="0.010" rgba="0.39 0.89 0.78 1"/>
+                      <site name="probe_tip" pos="0 0 0.110" size="0.008" rgba="1 0.45 0.35 1"/>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="act1" joint="joint1" kp="900" kv="60" ctrlrange="-2.8973 2.8973"/>
+    <position name="act2" joint="joint2" kp="900" kv="60" ctrlrange="-1.7628 1.7628"/>
+    <position name="act3" joint="joint3" kp="900" kv="60" ctrlrange="-2.8973 2.8973"/>
+    <position name="act4" joint="joint4" kp="900" kv="60" ctrlrange="-3.0718 -0.0698"/>
+    <position name="act5" joint="joint5" kp="450" kv="35" ctrlrange="-2.8973 2.8973"/>
+    <position name="act6" joint="joint6" kp="450" kv="35" ctrlrange="-0.0175 3.7525"/>
+    <position name="act7" joint="joint7" kp="300" kv="25" ctrlrange="-2.8973 2.8973"/>
+  </actuator>
+
+  <keyframe>
+    <key name="home" qpos="0 -0.569 0 -2.81 0 3.037 0.741" ctrl="0 -0.569 0 -2.81 0 3.037 0.741"/>
+  </keyframe>
+</mujoco>
