@@ -122,7 +122,7 @@ body.embed #panel>.hint{display:none}
       <div class="kv">
         <div>仿真时间<b id="tSim">0.00 s</b></div>
         <div>目标误差<b id="tErr" class="ok">-- mm</b></div>
-        <div style="grid-column:span 2">末端位姿 XYZ（m）<b id="tXyz">--</b></div>
+        <div style="grid-column:span 2">探头尖端 XYZ（m）<b id="tXyz">--</b></div>
       </div>
     </div>
 
@@ -595,7 +595,7 @@ async function init() {
           ripple.material.opacity = (1 - u) * 0.9;
         }
       }
-      const pCur = eePos();
+      const pCur = tipPos();
       const near = getNearestTarget();
       const activeIdx = state.mode === 'manual' ? near.idx : state.targetIdx;
       const activePt = state.mode === 'manual' ? near.pt : pCur;
@@ -620,10 +620,10 @@ async function init() {
       const savedV = Float64Array.from(data.qvel);
       for (let i = 0; i < 7; i++) scratchQ[i] = data.ctrl[i];
 
-      // Evaluate at desired ctrl posture (smooth command-space IK)
+      // Evaluate at desired ctrl posture (smooth command-space IK on probe_tip)
       for (let i = 0; i < 7; i++) data.qpos[i] = scratchQ[i];
       mujoco.mj_forward(model, data);
-      const p0 = eePos();
+      const p0 = tipPos();
       const ex = targetPos[0] - p0[0];
       const ey = targetPos[1] - p0[1];
       const ez = targetPos[2] - p0[2];
@@ -635,7 +635,7 @@ async function init() {
         for (let j = 0; j < 7; j++) {
           data.qpos[j] = scratchQ[j] + eps;
           mujoco.mj_forward(model, data);
-          const pj = eePos();
+          const pj = tipPos();
           J[0][j] = (pj[0] - p0[0]) / eps;
           J[1][j] = (pj[1] - p0[1]) / eps;
           J[2][j] = (pj[2] - p0[2]) / eps;
@@ -750,7 +750,7 @@ async function init() {
     document.querySelectorAll('.jog button').forEach(b => b.onclick = () => {
       state.userMoved = true;
       const [dx, dy, dz] = b.dataset.d.split(',').map(Number);
-      const cur = state.manualGoalPos || eePos();
+      const cur = state.manualGoalPos || tipPos();
       state.manualGoalPos = [cur[0] + dx, cur[1] + dy, Math.max(0.10, cur[2] + dz)];
       for (let k = 0; k < 4; k++) stepIKToward(state.manualGoalPos);
     });
@@ -810,7 +810,7 @@ async function init() {
         state.userMoved = true;
         const map = { w: [0.02, 0, 0], s: [-0.02, 0, 0], a: [0, 0.02, 0], d: [0, -0.02, 0], q: [0, 0, 0.02], e: [0, 0, -0.02] };
         const [dx, dy, dz] = map[k];
-        const cur = state.manualGoalPos || eePos();
+        const cur = state.manualGoalPos || tipPos();
         state.manualGoalPos = [cur[0] + dx, cur[1] + dy, Math.max(0.10, cur[2] + dz)];
         for (let i = 0; i < 4; i++) stepIKToward(state.manualGoalPos);
       }
@@ -840,7 +840,7 @@ async function init() {
     syncMeshes();
     syncSliders();
     function updateTelemetry() {
-      const p = eePos();
+      const p = tipPos();
       const near = getNearestTarget();
       const dispIdx = state.mode === 'manual' ? near.idx : state.targetIdx;
       const t = TARGETS[dispIdx];
@@ -885,7 +885,7 @@ async function init() {
           steps++;
         }
         if (state.mode === 'auto') {
-          const p = eePos();
+          const p = tipPos();
           const t = TARGETS[state.targetIdx].pos;
           const errMm = Math.hypot(p[0] - t[0], p[1] - t[1], p[2] - t[2]) * 1000;
           if (errMm < 4.0) {
