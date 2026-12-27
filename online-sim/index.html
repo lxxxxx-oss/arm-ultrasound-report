@@ -89,7 +89,7 @@ body.embed #panel>.hint{display:none}
 
     <div class="hud tl">
       <div class="pillGroup" id="modeBtns">
-        <button class="pill on" data-mode="auto">自动三点定位</button>
+        <button class="pill" data-mode="auto">自动三点定位</button>
         <button class="pill" data-mode="manual">自由操纵</button>
       </div>
       <div class="pillGroup" id="speedBtns">
@@ -137,7 +137,7 @@ body.embed #panel>.hint{display:none}
         <div class="hitTop"><span>自由捕获 <b id="caughtCount" style="color:#65e3c7">0 / 3</b></span><button class="miniBtn" id="clearHits">清空</button></div>
         <div class="hitPills" id="hitPills"><span data-p="0">T1</span><span data-p="1">T2</span><span data-p="2">T3</span></div>
       </div>
-      <p class="hint" style="margin-top:7px" id="targetInfo">自动按 T1 → T2 → T3 循环运行实时雅可比逆运动学（IK）闭环控制。</p>
+      <p class="hint" style="margin-top:7px" id="targetInfo"></p>
     </div>
 
     <div class="card" id="jointCard">
@@ -168,7 +168,8 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import loadMujoco from './vendor/mujoco_wasm.js';
 
 const params = new URLSearchParams(location.search);
-if (params.get('embed') === '1') {
+const embedded = params.get('embed') === '1';
+if (embedded) {
   document.body.classList.add('embed');
 }
 
@@ -257,7 +258,7 @@ function setModeUI(mode) {
 }
 
 const state = {
-  mode: 'auto',
+  mode: embedded ? 'manual' : 'auto',
   paused: false,
   speed: 1,
   targetIdx: 0,
@@ -835,6 +836,8 @@ async function init() {
     window.addEventListener('resize', resize);
     resize();
 
+    // Apply the initial mode before the first physics step.
+    setModeUI(state.mode);
     // Hide loader & populate initial telemetry immediately
     $('loading').style.display = 'none';
     syncMeshes();
