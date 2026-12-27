@@ -17,20 +17,14 @@ h1,h2,h3,p,figure,article,dl,dd{margin:0}h2{font-size:43px;letter-spacing:-1px;l
 .findings article>a{grid-column:3;grid-row:1/3;align-self:center;margin-left:24px;font-size:19px;font-weight:600;text-decoration:none;white-space:nowrap}
 .findings article>a:hover,.findings article>a:focus-visible{text-decoration:underline;text-underline-offset:5px}
 .link{color:var(--a);font-weight:700;text-align:left}.link:hover{text-decoration:underline;text-underline-offset:5px}
-.contrast>div{grid-template-columns:260px 1fr 1.1fr;min-height:101px;padding:11px 6px}.research>div{grid-template-columns:295px 1fr 1.1fr;min-height:122px}.primaryRow{background:#e7f4f1;border-left:5px solid var(--a);padding-left:14px!important}.contrast p,.research p{color:#213f50;font-size:21px}.contrast strong,.research h3{color:var(--a)}.syllabus{margin-top:22px;border-top:2px solid #809da2}
-.syllabus>div{display:grid;grid-template-columns:230px 1.04fr 1fr;align-items:stretch;min-height:124px;border-bottom:1px solid var(--line)}
-.syllabus>div.sylHead{min-height:44px;font-size:17px;font-weight:700;color:var(--b);border-bottom:1px solid #809da2;align-items:center}
-.syllabus>div.sylHead span{padding:0 18px 0 0}
-.syllabus>div.sylHead span.medHead{color:var(--a);background:#eef6f4;align-self:stretch;display:flex;align-items:center;padding:0 22px}
-.syllabus h3{font-size:24px;gap:14px;padding-right:16px}
-.syllabus h3 b{font:600 18px var(--face);color:var(--a);letter-spacing:1px}
-.syllabus .genCol,.syllabus .medCol{display:flex;flex-direction:column;justify-content:center;padding:12px 20px 12px 0}
-.syllabus .medCol{background:#eef6f4;padding:12px 22px}
-.syllabus h4{font-size:23px;color:var(--a);margin:0 0 6px}
-.syllabus .genCol h4{color:#23475b}
-.syllabus p,.specialty p{font-size:20.5px;line-height:1.5;color:#29485a}
-.specialty{margin-top:22px;min-height:82px;background:var(--ice);border-left:5px solid var(--a);display:flex;align-items:center;gap:40px;padding:0 26px}
-.specialty h3{font-size:24px;color:var(--a);white-space:nowrap}
+.contrast>div{grid-template-columns:260px 1fr 1.1fr;min-height:101px;padding:11px 6px}.research>div{grid-template-columns:295px 1fr 1.1fr;min-height:122px}.primaryRow{background:#e7f4f1;border-left:5px solid var(--a);padding-left:14px!important}.contrast p,.research p{color:#213f50;font-size:21px}.contrast strong,.research h3{color:var(--a)}.syllabus{margin-top:28px;border-top:2px solid #809da2}
+.syllabus>div{display:grid;grid-template-columns:270px 1fr 1fr;gap:36px;align-items:center;min-height:132px;border-bottom:1px solid var(--line)}
+.syllabus h3{font-size:26px;gap:16px}
+.syllabus h3 b{font:600 19px var(--face);color:var(--a);letter-spacing:1px}
+.syllabus h4{font-size:25px;color:var(--a);margin:0 0 8px}
+.syllabus p,.specialty p{font-size:21px;line-height:1.52;color:#29485a}
+.specialty{margin-top:28px;min-height:88px;background:var(--ice);border-left:5px solid var(--a);display:flex;align-items:center;gap:48px;padding:0 28px}
+.specialty h3{font-size:25px;color:var(--a);white-space:nowrap}
 .curriculum .jump{font-size:16px}
 
 #ultrasound .tag{background:transparent;color:var(--a);font-size:18px;font-weight:500;padding:0}#ultrasound .sgFilm{margin:16px auto 0;text-align:center}
@@ -169,18 +163,17 @@ dialog{color:#133348;background:#fbfcfa;border:none;border-radius:10px;width:min
 <section data-name="待补知识" class="curriculum">
 <h2>待补知识</h2>
 <div class="syllabus">
-<div class="sylHead"><span>学习阶段</span><span>具身智能通用底座</span><span class="medHead">医疗机械臂对应方向</span></div>
-<div><h3><b>01</b>建模与控制</h3>
-<div class="genCol"><h4>机器人运动学与控制</h4><p>刚体变换、四元数与正/逆运动学<br>雅可比、动力学、运动规划与力控制</p></div>
-<div class="medCol"><h4>组织接触与柔顺控制</h4><p>探头/器械接触力与柔顺控制<br>软组织形变与呼吸运动补偿</p></div></div>
+<div><h3><b>01</b>机器人学基础</h3>
+<div><h4>空间几何基础</h4><p>三维变换、姿态表示与优化基础</p></div>
+<div><h4>建模与运动控制</h4><p>运动学、动力学、运动规划与力控制</p></div></div>
 <div><h3><b>02</b>感知与决策</h3>
-<div class="genCol"><h4>三维感知与策略学习</h4><p>深度相机、手眼标定与位姿估计<br>模仿学习、强化学习、VLA 与世界模型</p></div>
-<div class="medCol"><h4>医学影像与少样本泛化</h4><p>超声成像原理与切面/解剖定位<br>有限数据学习、跨病例与跨成像泛化</p></div></div>
+<div><h4>机器人感知</h4><p>三维视觉、手眼标定与位姿估计</p></div>
+<div><h4>具身学习与决策</h4><p>模仿学习、强化学习、VLA 与世界模型</p></div></div>
 <div><h3><b>03</b>系统与仿真</h3>
-<div class="genCol"><h4>ROS 2 与物理仿真平台</h4><p>ROS 2 通信、TF2、MoveIt 2 与 ros2_control<br>MuJoCo / Isaac Sim 仿真与实机通信链路</p></div>
-<div class="medCol"><h4>医疗仿真与安全验证</h4><p>仿体与虚拟病例建模、虚实迁移<br>多种子复核、异常监测与人工接管</p></div></div>
+<div><h4>ROS 2 系统工程</h4><p>ROS 2 通信框架、控制工具链与实机联调</p></div>
+<div><h4>物理仿真与迁移</h4><p>MuJoCo / Isaac Sim 仿真、评估与虚实迁移</p></div></div>
 </div>
-<div class="specialty"><h3>临床基础与安全规范</h3><p>基础解剖学与临床扫查/手术流程、人机协作与无菌安全、医疗机器人风险评估入门</p></div>
+<div class="specialty"><h3>医疗机械臂专项</h3><p>基础解剖与超声成像原理、探头接触力控制与安全评估</p></div>
 </section>
 <section class="night thanks" data-name="致谢" data-chap="结束语">
 <canvas id="closingCloud" width="1550" height="1330" aria-hidden="true"></canvas>
