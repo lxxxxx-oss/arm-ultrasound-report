@@ -98,8 +98,8 @@ dialog{color:#133348;background:#fbfcfa;border:none;border-radius:10px;width:min
 <div class="body taskGrid">
 <article><b>01</b><div class="grow"><h3>文献综述<button class="jump" data-go="3">第 3–6 页<span> →</span></button></h3><p>整理 26 项研究，核对 14 项，选出 12 篇代表。</p></div></article>
 <article><b>02</b><div class="grow"><h3>技术路线对照<button class="jump" data-go="3">第 3–5 页<span> →</span></button></h3><p>对照五条路线在通用与医疗任务中的应用。</p></div></article>
-<article><b>03</b><div class="grow"><h3>知识补齐<button class="jump" data-go="14">第 14 页<span> →</span></button></h3><p>从软件开发出发，补学运动学、控制与超声。</p></div></article>
-<article><b>04</b><div class="grow"><h3>仿真实验<button class="jump" data-go="7">第 7–13 页<span> →</span></button></h3><p>在 Isaac Sim 完成定位、扫查与帧数消融。</p></div></article>
+<article><b>03</b><div class="grow"><h3>仿真实验<button class="jump" data-go="7">第 7–13 页<span> →</span></button></h3><p>在 Isaac Sim 完成定位、扫查与帧数消融。</p></div></article>
+<article><b>04</b><div class="grow"><h3>知识补齐<button class="jump" data-go="14">第 14 页<span> →</span></button></h3><p>从软件开发出发，补学运动学、控制与超声。</p></div></article>
 </div>
 <footer>点击右上页码标签可直达对应章节，或按方向键顺序浏览。</footer></section>
 <section data-name="五条路线全景">
@@ -109,14 +109,12 @@ dialog{color:#133348;background:#fbfcfa;border:none;border-radius:10px;width:min
 <footer>五条路线并非互斥：模仿学习与强化学习都可训练 VLA（视觉-语言-动作）模型，底层仍常由规划控制器保障安全执行。</footer></section>
 <section data-name="通用场景">
 <h2>通用场景</h2>
-<p class="lead">五条路线可以组合使用。色点与下一页医疗案例一一对应。</p>
 <div id="general" class="papers"></div><footer>点击论文名查看研究团队、关键方法、验证范围和原文链接。VLA：视觉-语言-动作模型。</footer></section>
 <section data-name="医疗场景">
 <h2>医疗场景</h2>
-<p class="lead">同一条路线在不同任务中的证据差异很大，先看验证层级，再看成功率。</p>
 <div id="medical" class="papers medPapers"></div><footer>点击论文名查看详情。SonoGym 为研究平台，此处以强化学习导航为例；预印本已单独标注。</footer></section>
 <section data-name="综述小结">
-<h2>综述小结：医疗机械臂研究中的三个问题</h2>
+<h2>医疗机械臂当前研究中的一些问题</h2>
 <div class="findings">
 <article><b>01</b><h3>验证条件不同，成功率难以直接比较</h3><p>仿真、离体组织、活体动物和人体测试的条件不同。比较结果前，先看研究在哪里验证、如何定义成功。</p></article>
 <article><b>02</b><h3>单张超声图难以反映探头的移动方向</h3><p>相邻切面可能非常相似。只看当前一帧，很难判断探头正在靠近还是远离目标切面。</p></article>
@@ -147,7 +145,6 @@ dialog{color:#133348;background:#fbfcfa;border:none;border-radius:10px;width:min
 <div class="emphasis"><h3>谁在做决定？</h3><dl><dt>手动扫查</dt><dd>我看图，按键控制探头。</dd><dt>规则定点</dt><dd>程序根据已知坐标计算位置偏差。</dd><dt>图像导航</dt><dd>策略根据图像选择动作，目标坐标只用于训练反馈和评估。</dd></dl></div></div></section>
 <section data-name="论文三项任务">
 <h2>SonoGym 把超声操作拆成三个研究问题</h2>
-<p class="lead">原作者提供环境和基线。我把主要实验放在超声导航上，另外两项用于理解评价指标。</p>
 <div class="research">
 <div><b>论文任务</b><b>需要回答的问题</b><b>我的复现范围</b></div>
 <div class="primaryRow"><h3>超声导航<span class="tag main">主实验</span></h3><p>只看超声图像，能否把探头移到目标切面附近？</p><p>训练 PPO（近端策略优化）策略，比较六种输入帧数，并测试更换病例和成像方式后的表现。</p></div>
@@ -163,7 +160,7 @@ dialog{color:#133348;background:#fbfcfa;border:none;border-radius:10px;width:min
 <div class="printonly">双臂手术仿真中，参考控制器在延长运行的 450 步中有 27 步越界。</div></section>
 <section class="abl" data-name="输入与实验设计">
 <h2>输入连续八帧，能否让超声导航更稳？</h2>
-<p class="lead">相邻切面很像。我们对比了六种输入帧数与无历史对照，最终选出八帧（下图展示单帧基线与八帧最优）。</p>
+<p class="lead">相邻切面很像。对比了六种输入帧数与无历史对照，最终选出八帧（下图展示单帧基线与八帧最优）。</p>
 <div class="timeline tl8 compact" id="frameDiagram"></div>
 <div class="abStrip">
 <div><b>01</b><h3>六种候选 + 无历史对照</h3><p>比较 1、2、4、6、8、16 帧，另设“重复当前帧 4 次”检验历史信息。</p></div>
